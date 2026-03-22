@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>終極會考全自動模擬測驗系統 (A++ 素養難度修復版)</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f2f5; color: #333; max-width: 900px; margin: 0 auto; padding: 20px; line-height: 1.7; }
+        h1 { text-align: center; color: #2c3e50; font-size: 28px; font-weight: 800; }
+        .top-panel { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); text-align: center; margin-bottom: 20px; position: sticky; top: 10px; z-index: 100; border-top: 5px solid #e74c3c; }
+        .controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 15px; }
+        button { padding: 12px 20px; font-size: 16px; font-weight: bold; border: none; border-radius: 8px; cursor: pointer; color: white; transition: 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        button:hover { transform: translateY(-2px); filter: brightness(1.1); }
+        #timer-display { font-size: 36px; font-weight: bold; color: #c0392b; margin: 10px 0; display: none; font-family: 'Courier New', Courier, monospace; letter-spacing: 2px; }
+        .question-card { background: white; padding: 30px; margin-bottom: 25px; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,0.08); border-left: 6px solid #bdc3c7; transition: 0.3s; }
+        .group-card { border-left: 6px solid #8e44ad; background: #faf5fc; }
+        .question-text { font-size: 18px; font-weight: bold; margin-bottom: 20px; color: #2c3e50; text-align: justify; }
+        .options label { display: block; padding: 14px; margin-bottom: 10px; background: #f8f9fa; border-radius: 6px; cursor: pointer; border: 1px solid #e9ecef; transition: 0.2s; font-size: 17px; }
+        .options label:hover { background: #e2e6ea; border-color: #ced4da; }
+        input[type="radio"] { transform: scale(1.3); margin-right: 15px; cursor: pointer; }
+        .btn-submit { background-color: #d35400; width: 100%; font-size: 22px; padding: 18px; display: none; margin-top: 30px; box-shadow: 0 4px 6px rgba(0,0,0,0.15); }
+        .analysis { display: none; margin-top: 20px; padding: 20px; background: #e8f8f5; border-left: 5px solid #1abc9c; border-radius: 5px; font-size: 16px; line-height: 1.8; }
+        #score-board { display: none; background: white; padding: 40px; border-radius: 10px; text-align: center; box-shadow: 0 5px 20px rgba(0,0,0,0.15); margin-bottom: 30px; border-top: 8px solid #f1c40f; }
+        .group-article { font-size: 17px; margin-bottom: 25px; background: #fff; padding: 25px; border-radius: 8px; border: 1px solid #dcdde1; line-height: 1.9; color: #2f3640; text-align: justify; }
+        .highlight { font-weight: bold; color: #c0392b; }
+    </style>
+</head>
+<body>
+
+    <div class="top-panel">
+        <h1 style="margin:0;">🏆 國中會考 A++ 素養模擬測驗</h1>
+        <div id="timer-display">00:00</div>
+        <p id="system-msg" style="color:#7f8c8d; font-size: 15px;">※ 題目已全面升級為會考長篇素養題型，無亂碼，請謹慎作答。<br>（數學 80 分鐘，其他科 70 分鐘，皆含長篇閱讀題組）</p>
+        <div class="controls" id="subject-btns">
+            <button onclick="startExam('math', 27)" style="background-color: #f39c12;">📐 數學 (27題)</button>
+            <button onclick="startExam('chinese', 42)" style="background-color: #d35400;">📘 國文 (42題)</button>
+            <button onclick="startExam('english', 43)" style="background-color: #8e44ad;">🌍 英文 (43題)</button>
+            <button onclick="startExam('science', 48)" style="background-color: #27ae60;">🔬 自然 (48題)</button>
+            <button onclick="startExam('social', 48)" style="background-color: #2980b9;">🏛️ 社會 (48題)</button>
+        </div>
+    </div>
+
+    <div id="score-board"></div>
+    <div id="exam-paper"></div>
+    <button id="submit-btn" class="btn-submit" onclick="submitExam(false)">📝 交卷並自動算分與檢討</button>
+
+    <script>
+        // 工具函數
+        function getRnd(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+        function shuffle(arr) { return arr.sort(() => Math.random() - 0.5); }
+        
+        let timerInt;
+        let timeLeft = 0; 
+        let currentExamAns = [];
+        let isExamActive = false;
+
+        // ==========================================
+        // 【第一部分】會考素養單選題庫 (複雜計算與長文邏輯)
+        // ==========================================
+        const generators = {
+            math: [
+                function() { // 數學：二次函數與圖形面積 (A++難度)
+                    let r1 = -Math.floor(Math.random() * 3 + 1); // 負根 -1 ~ -3
+                    let r2 = Math.floor(Math.random() * 4 + 3);  // 正根 3 ~ 6
+                    let c = -r1 * r2; // y截距
+                    let b = r1 + r2;  // x項係數
+                    let area = ((r2 - r1) * c) / 2;
+                    let opts = shuffle([area, area * 2, area + c, area - 2]);
+                    return { 
+                        text: `【二次函數與幾何】坐標平面上，有一二次函數 y = -x² + ${b}x + ${c} 的圖形。已知此拋物線交 x 軸於 A、B 兩點（A 點在 B 點左側），並交 y 軸於 C 點。若 O 為原點，請問 △ABC 的面積為多少平方單位？`, 
+                        options: opts.map(String), ans: opts.indexOf(String(area)), 
+                        analysis: `令 y = 0，解 -x² + ${b}x + ${c} = 0，即 x² - ${b}x - ${c} = 0，因式分解得 (x ${r1 > 0 ? '-'+r1 : '+'+(-r1)})(x - ${r2}) = 0。故交 x 軸於 A(${r1},0)、B(${r2},0)，底邊 AB 長為 ${r2 - r1}。交 y 軸於 C(0,${c})，高為 ${c}。面積 = 底×高÷2 = (${r2 - r1} × ${c}) ÷ 2 = ${area}。` 
+                    };
+                },
+                function() { // 數學：機率與條件邏輯 (會考常考題型)
+                    let total = Math.floor(Math.random() * 5 + 15); // 15 ~ 19顆
+                    let black = Math.floor(Math.random() * 3 + 5);  // 5 ~ 7顆
+                    let white = total - black;
+                    let target = getRnd(["黑球", "白球"]);
+                    let eventA = target === "黑球" ? black : white;
+                    let remainTotal = total - 1;
+                    let prob = `${eventA - 1}/${remainTotal}`;
+                    let wrong1 = `${eventA}/${remainTotal}`;
+                    let wrong2 = `${eventA - 1}/${total}`;
+                    let wrong3 = `${eventA}/${total}`;
+                    let opts = shuffle([prob, wrong1, wrong2, wrong3]);
+                    return { 
+                        text: `【條件機率素養】箱子內有 ${black} 顆黑球與 ${white} 顆白球，每顆球被抽到的機會相等。小華從箱中隨機抽出一球，發現是「${target}」且不放回箱內。接著小明再從箱中隨機抽出一球，請問小明也抽中「${target}」的機率為何？`, 
+                        options: opts.map(String), ans: opts.indexOf(prob), 
+                        analysis: `原本共有 ${total} 顆球，${target}有 ${eventA} 顆。小華抽走 1 顆${target}後不放回，箱內剩下 ${remainTotal} 顆球，其中${target}剩下 ${eventA - 1} 顆。因此小明抽中${target}的機率為 ${prob}。` 
+                    };
+                },
+                function() { // 數學：幾何相似與比例 (修正語法錯誤)
+                    let ratio = Math.floor(Math.random() * 3 + 2); // 2~4
+                    let ansStr = `((${ratio}+1)² - ${ratio}²) / ${ratio}² 倍`;
+                    let opts = shuffle([
+                        `(1 / ${ratio}) 倍`, 
+                        `${ratio} 倍`, 
+                        ansStr, 
+                        `${ratio * ratio} 倍`
+                    ]);
+                    return { 
+                        text: `【相似形綜合應用】在 △ABC 中，D、E 分別在線段 AB、AC 上，且線段 DE 平行於線段 BC。若已知線段 AD 的長度是線段 DB 的 ${ratio} 倍，請問四邊形 DBCE 的面積是 △ADE 面積的多少倍？`, 
+                        options: opts, 
+                        ans: opts.indexOf(ansStr), 
+                        analysis: `因為 DE // BC，所以 △ADE ~ △ABC。邊長比 AD : AB = ${ratio} : (${ratio}+1)。面積比 △ADE : △ABC = ${ratio}² : (${ratio}+1)²。四邊形 DBCE 面積 = △ABC - △ADE = (${ratio}+1)² - ${ratio}²。因此四邊形面積是 △ADE 的 [(${ratio}+1)² - ${ratio}²] / ${ratio}² 倍。` 
+                    };
+                },
+                function() { // 數學：一次函數與應用問題
+                    let speedA = Math.floor(Math.random() * 10 + 60); // 60~69
+                    let speedB = speedA + Math.floor(Math.random() * 5 + 10); // 70~84
+                    let delay = Math.floor(Math.random() * 2 + 1) * 10; // 10 or 20 mins
+                    let catchTime = Math.floor(Math.random() * 4 + 3) * 10; // 30, 40, 50, 60 mins
+                    let diff = Math.floor((speedA * delay) / catchTime);
+                    let actualSpeedB = speedA + diff;
+                    let distance = actualSpeedB * catchTime;
+                    let opts = shuffle([distance, distance + 100, distance - 200, distance * 2]);
+                    return {
+                        text: `【函數與代數應用】甲、乙兩人相約從學校騎腳踏車前往圖書館。甲以每分鐘 ${speedA} 公尺的等速率先出發，${delay} 分鐘後，乙才從學校沿著相同的路線出發。若乙出發後經過 ${catchTime} 分鐘剛好在半路追上甲，請問此時兩人距離學校多少公尺？`,
+                        options: opts.map(o => `${o} 公尺`), ans: opts.indexOf(`${distance} 公尺`),
+                        analysis: `甲先走了 ${delay} 分鐘，加上乙追趕的 ${catchTime} 分鐘，甲總共走了 ${delay + catchTime} 分鐘。甲走的總距離 = ${speedA} × ${delay + catchTime} = ${distance} 公尺。這也是乙追上甲時距離學校的距離。`
+                    };
+                }
+            ],
+            chinese: [
+                function() { 
+                    let db = [
+                        { q: "「良馬期乎千里，不期乎驥騄；良才期乎合道，不期乎伊呂。」這段古文的核心主旨最接近下列何者？", ans: "選才應重視其實質能力與德性，而非盲目迷信歷史名人的光環", wrong: ["千里馬常有，而伯樂不常有，感嘆人才難尋", "學習應見賢思齊，努力超越前人的成就", "治國需要文武雙全的輔臣，方能成就霸業"] },
+                        { q: "「世之奇偉、瑰怪、非常之觀，常在於險遠，而人之所罕至焉，故非有志者不能至也。」（王安石《遊褒禪山記》）這段文字主要強調什麼道理？", ans: "欲成就非凡的事業或見識，必須具備堅定的意志力去克服困難", wrong: ["美麗的風景往往隱藏在危險的深山之中，不建議輕易前往", "成功需要天時地利人和，缺一不可", "人生的道路崎嶇不平，順其自然才是明智之舉"] },
+                        { q: "「以地事秦，猶抱薪救火，薪不盡，火不滅。」這句話使用了何種修辭，且其所要傳達的戰略觀點為何？", ans: "譬喻；指出對敵人退讓妥協，只會助長其侵略的野心", wrong: ["誇飾；強調秦國的軍事力量如同烈火般無法阻擋", "擬人；說明土地與國家之間有著如木柴與火的共生關係", "排比；呼籲各國應團結一致，共同消滅秦國的勢力"] }
+                    ];
+                    let item = getRnd(db); let opts = shuffle([item.ans, ...item.wrong]);
+                    return { text: `【文言文閱讀理解】${item.q}`, options: opts, ans: opts.indexOf(item.ans), analysis: `測驗文言文深層涵義與主旨擷取。正確答案為：「${item.ans}」。` };
+                },
+                function() { 
+                    let db = [
+                        { q: "下列文句，何者「沒有」冗言贅字或邏輯矛盾的語病？", ans: "經過連日的豪雨，這座百年古橋最終還是承受不住洪水的衝擊而倒塌。", wrong: ["為了防止這類傳染病不再發生，衛生局已經加強了社區的消毒工作。", "聽完教授那場精采絕倫的演講，使我對未來的職涯規畫豁然開朗。", "他那種不畏艱難、堅持到底的執著態度，令人十分深感欽佩。"] },
+                        { q: "「你說，我們是兩條平行的鐵軌 / 雖然總是在一起 / 卻永遠無法交會。」這首現代詩所抒發的情感，最接近下列何種情境？", ans: "感嘆兩人關係雖然親近，但在心靈或理念上卻始終存在著無法跨越的距離", wrong: ["慶幸兩人能像鐵軌一樣，並肩同行，朝著共同的目標邁進", "抱怨對方工作太忙，如同火車般快速奔馳，忽略了彼此的感情", "期盼兩人未來的發展能如同鐵軌般無限延伸，長長久久"] }
+                    ];
+                    let item = getRnd(db); let opts = shuffle([item.ans, ...item.wrong]);
+                    return { text: `【語文常識與文意判斷】${item.q}`, options: opts, ans: opts.indexOf(item.ans), analysis: `語病題中「防止不再」、「使我」、「十分深感」皆為常見錯誤。現代詩則需抓出「平行、無法交會」的隱喻。` };
+                }
+            ],
+            english: [
+                function() { 
+                    let names = ["Kevin", "Alice", "Mr. Smith"]; let n = getRnd(names);
+                    let db = [
+                        { q: `When I finally reached the theater yesterday, the movie ____ for 20 minutes. I missed the exciting opening scene!`, ans: "had already been playing", wrong: ["has already played", "was already playing", "is already playing"] },
+                        { q: `The old bridge, which ____ in 1950 by a famous architect, is currently closed because it ____ by the city council.`, ans: "was built / is being repaired", wrong: ["built / repaired", "has built / is repairing", "was building / has repaired"] },
+                        { q: `${n} told me that if it ____ heavily tomorrow morning, he ____ the outdoor hiking trip with us.`, ans: "rains / won't join", wrong: ["will rain / doesn't join", "rained / wouldn't joined", "is raining / hasn't joined"] }
+                    ];
+                    let item = getRnd(db); let opts = shuffle([item.ans, ...item.wrong]);
+                    return { text: `【Advanced Grammar】Choose the grammatically correct pair or phrase to complete the sentence:<br>"${item.q}"`, options: opts, ans: opts.indexOf(item.ans), analysis: `This question tests complex tense agreements (e.g., past perfect for actions completed before another past action, or passive voice combinations).` };
+                },
+                function() { 
+                    let db = [
+                        { q: "John: 'Do you want to grab some pizza for dinner?'<br>Mary: 'I just had a huge burger for lunch, and my stomach is still complaining.'<br>What does Mary mean?", ans: "She is too full to eat pizza right now.", wrong: ["She wants a burger instead of pizza.", "She thinks the pizza is too expensive.", "She loves pizza but hates burgers."] },
+                        { q: "Teacher: 'I expected a much better result from you, considering the amount of time you claimed to have spent on this project.'<br>What is the teacher expressing?", ans: "Disappointment with the student's poor performance.", wrong: ["Satisfaction with the student's hard work.", "Confusion about how to grade the project.", "Excitement about the project's outcome."] }
+                    ];
+                    let item = getRnd(db); let opts = shuffle([item.ans, ...item.wrong]);
+                    return { text: `【Conversation Inference】Read the dialogue and answer the question:<br>${item.q}`, options: opts, ans: opts.indexOf(item.ans), analysis: `Mary's 'stomach complaining' implies she is full. The teacher's 'expected a much better result' implies disappointment.` };
+                }
+            ],
+            science: [
+                function() { 
+                    let dWood = (Math.floor(Math.random() * 3) + 4) / 10; // 0.4 ~ 0.6
+                    let volWood = Math.floor(Math.random() * 5 + 5) * 10; // 50 ~ 90 cm³
+                    let liq = getRnd([{n: "純水", d: 1.0}, {n: "酒精", d: 0.8}, {n: "食鹽水", d: 1.2}]);
+                    let opts = shuffle(["浮力等於木塊的重量", "浮力小於木塊的重量", "浮力大於木塊的重量", "排開液體的體積等於木塊的總體積"]);
+                    return { 
+                        text: `【理化：浮力觀念】將一個密度為 ${dWood} g/cm³、體積為 ${volWood} cm³ 的均勻木塊，輕輕放入裝滿「${liq.n}（密度 ${liq.d} g/cm³）」的大燒杯中。待木塊靜止平衡後，下列關於該木塊所受浮力的敘述，何者最為正確？`, 
+                        options: opts, ans: opts.indexOf("浮力等於木塊的重量"), 
+                        analysis: `無論液體是哪一種，只要木塊的密度 (${dWood}) 小於液體的密度 (${liq.d})，木塊最終都會「浮」在液面上。根據浮體判斷法則：靜止的浮體，其所受向上的浮力必定等於向下的物體總重量（浮力 = 物重）。此時排開液體的體積必小於木塊總體積。` 
+                    };
+                },
+                function() { 
+                    let atomWeights = "（已知原子量：C=12，O=16）";
+                    let carbonMass = Math.floor(Math.random() * 3 + 1) * 12; // 12, 24, 36 g
+                    let oxygenMass = Math.floor(Math.random() * 2 + 1) * 32; // 32, 64 g
+                    let moleC = carbonMass / 12;
+                    let moleO2 = oxygenMass / 32;
+                    let limitMole = Math.min(moleC, moleO2);
+                    let co2Mass = limitMole * 44;
+                    let opts = shuffle([`${co2Mass} 公克`, `${co2Mass + 12} 公克`, `${co2Mass - 10} 公克`, `${(moleC + moleO2) * 44} 公克`]);
+                    return {
+                        text: `【化學：化學反應計量】木炭（主要成分為碳）在充足的氧氣中燃燒會產生二氧化碳，其化學反應式為：C + O₂ → CO₂。若在密閉容器中放入 ${carbonMass} 公克的碳與 ${oxygenMass} 公克的氧氣使其完全反應，請問反應結束後，最多可生成多少公克的二氧化碳？${atomWeights}`,
+                        options: opts, ans: opts.indexOf(`${co2Mass} 公克`),
+                        analysis: `先將質量換算為莫耳數。碳有 ${carbonMass}÷12 = ${moleC} 莫耳，氧氣有 ${oxygenMass}÷32 = ${moleO2} 莫耳。根據反應式 1:1 反應，限量試劑決定了生成物產量。完全反應可生成 ${limitMole} 莫耳的 CO₂。CO₂的分子量為 44，故質量為 ${limitMole} × 44 = ${co2Mass} 公克。`
+                    };
+                },
+                function() { 
+                    let traits = [{d:"雙眼皮", r:"單眼皮"}, {d:"美人尖", r:"平額頭"}]; let t = getRnd(traits);
+                    let opts = shuffle(["甲、乙皆必為異型合子 (Aa)", "甲必定為同型合子 (AA)", "丙必定帶有顯性基因 (A)", "丁的基因型有一半機率為 AA"]);
+                    return {
+                        text: `【生物：遺傳學分析】已知人類的「${t.d}」對「${t.r}」為顯性遺傳（假設顯性基因為 A，隱性基因為 a）。某家族的遺傳圖譜顯示：父親（甲）與母親（乙）外觀皆表現出「${t.d}」，但他們生下了一個表現出「${t.r}」的兒子（丙）以及一個表現出「${t.d}」的女兒（丁）。根據此資訊，下列推論何者「完全正確」？`,
+                        options: opts, ans: opts.indexOf("甲、乙皆必為異型合子 (Aa)"),
+                        analysis: `子代（丙）表現隱性特徵 (aa)，代表必須從父母雙方各取得一個隱性基因 (a)。但父母外觀皆為顯性，故父母體內必定同時擁有顯性 (A) 與隱性 (a) 基因，因此甲、乙皆為異型合子 (Aa)。丁外觀為顯性，基因型可能為 AA 或 Aa，無法完全確定。`
+                    };
+                }
+            ],
+            social: [
+                function() { 
+                    let exports = [
+                        { era: "日治時期", feature: "原本出口以茶葉、樟腦為主，但後來『蔗糖』與『米』的出口比例大幅攀升，佔據總出口額的大半", policy: "推動「農業台灣、工業日本」政策，興建嘉南大圳以利稻米與甘蔗增產" },
+                        { era: "清領後期 (開港通商後)", feature: "『茶葉』、『樟腦』與『蔗糖』成為三大出口主力，且貿易重心逐漸由南部轉移至北部", policy: "因天津、北京條約而開放淡水、安平等港口通商，外商紛紛設立洋行" }
+                    ];
+                    let e = getRnd(exports);
+                    let opts = shuffle([e.era, "荷蘭統治時期", "明鄭時期", "中華民國時期(十大建設)"]);
+                    return {
+                        text: `【歷史：台灣經濟變遷】阿華整理了台灣某個時期的出口商品比例變化資料。資料顯示：「${e.feature}」。請問此一經濟現象的轉變，最可能發生於哪一個歷史時期？`,
+                        options: opts, ans: opts.indexOf(e.era),
+                        analysis: `根據歷史特徵「${e.feature}」，這正是 ${e.era} 期間的重要經濟發展背景（${e.policy}）。`
+                    };
+                },
+                function() { 
+                    let salary = Math.floor(Math.random() * 5 + 15) * 10; // 150~190
+                    let opts = shuffle([
+                        `演唱會門票 1500 元 ＋ 放棄的打工收入 ${salary * 4} 元`, 
+                        `只有演唱會門票的 1500 元`, 
+                        `只有放棄的打工收入 ${salary * 4} 元`, 
+                        `演唱會門票 1500 元 ＋ 交通費 200 元`
+                    ]);
+                    return {
+                        text: `【公民：機會成本的深層概念】小華這個週末有兩個互斥的計畫：一個是花 1500 元買票去聽一場長達 4 小時的演唱會；另一個是去便利商店打工 4 小時，時薪為 ${salary} 元。經過一番考量，小華決定去聽演唱會。在不考慮其他非金錢代價的情況下，請問小華選擇聽演唱會的「機會成本」應該包含哪些項目？`,
+                        options: opts, ans: opts.indexOf(`演唱會門票 1500 元 ＋ 放棄的打工收入 ${salary * 4} 元`),
+                        analysis: `機會成本 ＝ 外顯成本（實際支出的門票 1500 元）＋ 隱含成本（因做此選擇而放棄的最大潛在收入，即打工 4 小時的 ${salary * 4} 元）。兩者皆須計入。`
+                    };
+                },
+                function() { 
+                    let locs = [{dir: "東側", cond: "迎風坡", rain: "降雨量豐富"}, {dir: "西側", cond: "背風坡", rain: "產生焚風，氣候乾燥炎熱"}];
+                    let l = getRnd(locs);
+                    let opts = shuffle([l.rain, l.dir==="東側"?"產生焚風，氣候乾燥炎熱":"降雨量豐富", "終年被冰雪覆蓋", "形成廣大的沙漠地形"]);
+                    return {
+                        text: `【地理：地形與氣候綜合圖表】台灣某座南北走向的高山，在夏季時受到盛行季風的吹拂。若不考慮其他因素，當富含水氣的季風吹向此山的「${l.dir}」時，由於該側為「${l.cond}」，最可能會引發下列哪一種氣候或天氣現象？`,
+                        options: opts, ans: opts.indexOf(l.rain),
+                        analysis: `夏季台灣主要受西南季風影響，若題目設定該側為「${l.cond}」，則空氣受到地形抬升或下沉，會產生「${l.rain}」的現象。`
+                    };
+                }
+            ]
+        };
+
+        // ==========================================
+        // 【第二部分】會考素養閱讀題組
+        // ==========================================
+        const group_generators = {
+            chinese: [
+                function() { 
+                    let authors = [{n:"諸葛亮", t:"出師表", f:"鞠躬盡瘁，死而後已"}, {n:"范仲淹", t:"岳陽樓記", f:"先天下之憂而憂，後天下之樂而樂"}]; let a = getRnd(authors);
+                    return {
+                        article: `【文言文與國學題組】<br>「臣本布衣，躬耕於南陽，苟全性命於亂世，不求聞達於諸侯...」這段流傳千古的文字，出自<strong>${a.n}</strong>之手。他在國家危急存亡之秋，寫下這篇名作以勸勉君王。文中不僅流露出對先帝知遇之恩的感激，更展現了他「<span class="highlight">${a.f}</span>」的崇高政治理想與人格操守。`,
+                        questions: [
+                            { text: `根據上文，作者撰寫這篇文章的最主要動機為何？`, options: shuffle(["基於對國家的忠誠與對君王的勸勉", "為了向後人炫耀自己的文學才華", "企圖藉此文章要求君王給予更高的官職", "為了記錄自己早年在南陽耕種的田園生活"]), ans: 0, analysis: "文中明確指出是『在國家危急存亡之秋...以勸勉君王』。" },
+                            { text: `文中所引用的名言「${a.f}」，最適合用來形容下列哪一種人物特質？`, options: shuffle(["具有強烈責任感與無私奉獻的愛國精神", "懂得明哲保身、隱居山林的智慧", "擁有卓越軍事才能與強烈野心的霸主", "擅長外交辭令、遊說各國的策士"]), ans: 0, analysis: "這句名言代表了忘我為國、公而忘私的偉大精神。" }
+                        ]
+                    };
+                },
+                function() { 
+                    return {
+                        article: `【現代社會素養題組】<br>近年來，隨著演算法與大數據的發展，社群媒體經常會根據使用者的喜好，推播特定立場的文章與影片。這種現象被學者稱為「<span class="highlight">同溫層效應（或過濾氣泡）</span>」。長期下來，使用者會誤以為整個社會的想法都與自己相同，進而降低了對不同意見的包容度，甚至導致社會對立加劇。`,
+                        questions: [
+                            { text: `這篇文章主要在探討現代科技帶來的哪一種潛在危機？`, options: shuffle(["資訊偏食導致視野狹隘與社會對立", "駭客入侵造成個人隱私外洩", "長時間使用手機造成的視力衰退", "網路詐騙手法的日新月異"]), ans: 0, analysis: "文章核心在探討演算法導致的『同溫層效應』及對社會包容度的負面影響。" },
+                            { text: `為了避免落入文中所述的「同溫層」陷阱，下列哪一種做法最為有效？`, options: shuffle(["主動搜尋並閱讀與自己立場不同的多元觀點", "只追蹤訂閱人數超過百萬的知名網紅", "完全拒絕使用任何智慧型手機與網路", "將所有發表反對意見的網友列入黑名單"]), ans: 0, analysis: "打破同溫層的關鍵在於主動接觸異溫層的資訊，培養多元視角。" }
+                        ]
+                    };
+                },
+                function() {
+                    let f = getRnd(["以管窺天", "盲人摸象"]);
+                    return {
+                        article: `【寓言哲理題組】<br>古書記載了一個故事：有幾個人試圖去了解一個他們從未見過的龐大事物。第一個人摸到了一根柱子，第二個人摸到了一堵牆，第三個人摸到了一條繩子。他們各自堅信自己所感知到的就是該事物的全貌，並為此爭論不休。這正是成語「<span class="highlight">${f}</span>」的最佳寫照。`,
+                        questions: [
+                            { text: `這則寓言故事最主要是為了諷刺哪一種人類常見的思維謬誤？`, options: shuffle(["以偏概全，將局部現象誤認為整體真相", "過度自信，拒絕承認自己的任何錯誤", "優柔寡斷，在關鍵時刻無法做出決策", "隨波逐流，盲目跟從多數人的意見"]), ans: 0, analysis: "故事中的人僅憑觸摸到的局部特徵就下定論，屬於典型的以偏概全。" },
+                            { text: `若要勸戒故事中的這些人，下列哪一句格言最為貼切？`, options: shuffle(["兼聽則明，偏信則暗", "欲速則不達", "己所不欲，勿施於人", "留得青山在，不怕沒柴燒"]), ans: 0, analysis: "『兼聽則明』鼓勵多方了解全局，正好對應並修正以偏概全的謬誤。" }
+                        ]
+                    };
+                }
+            ],
+            english: [
+                function() { 
+                    return {
+                        article: `【Global Issue Reading】<br>Recent studies show that <span class="highlight">microplastics</span>—tiny pieces of plastic less than 5 millimeters long—have invaded almost every part of our planet. They are found in the deepest oceans, the highest mountains, and even in the seafood we eat. Because they are so small, traditional water treatment facilities cannot filter them out effectively. Environmentalists urge governments to ban single-use plastics before the damage becomes irreversible.`,
+                        questions: [
+                            { text: `What is the main concern regarding "microplastics" according to the passage?`, options: shuffle(["They have spread everywhere and are very difficult to filter out.", "They are too expensive to produce for everyday use.", "They cause fish to grow to unnaturally large sizes.", "They are being stolen from water treatment facilities."]), ans: 0, analysis: `The text highlights that they have "invaded almost every part" and "cannot filter them out effectively."` },
+                            { text: `Based on the article, what action do environmentalists suggest?`, options: shuffle(["Stopping the use of disposable plastic products.", "Building larger water treatment facilities.", "Stopping the consumption of all seafood.", "Cleaning the deepest oceans immediately."]), ans: 0, analysis: `The final sentence states: "urge governments to ban single-use plastics."` }
+                        ]
+                    };
+                },
+                function() { 
+                    let item = getRnd(["defective laptop", "delayed flight ticket"]);
+                    return {
+                        article: `【Formal Letter Inference】<br>Dear Customer Service,<br><br>I am writing to formally complain about my recent experience with your company. Last week, I purchased a <span class="highlight">${item}</span>. However, when I tried to resolve the issue with your staff, they were extremely unhelpful and refused to provide a refund. I demand an immediate response and a full refund, or I will be forced to report this incident to the Consumer Protection Association.<br><br>Sincerely,<br>Alex Johnson`,
+                        questions: [
+                            { text: `What is the primary tone of this letter?`, options: shuffle(["Angry and demanding", "Polite and appreciative", "Sad and depressing", "Humorous and relaxed"]), ans: 0, analysis: `Words like "formally complain", "unhelpful", "demand", and threatening to report show an angry and demanding tone.` },
+                            { text: `What will Alex likely do if the company ignores this email?`, options: shuffle(["Report the company to a consumer protection agency.", "Buy another product from the same company.", "Apologize to the customer service staff.", "Visit the store to thank the manager."]), ans: 0, analysis: `The letter explicitly threatens: "or I will be forced to report this incident to the Consumer Protection Association."` }
+                        ]
+                    };
+                },
+                function() {
+                    return {
+                        article: `【Historical Figure Biography】<br>Amelia Earhart was a pioneer in aviation. In 1932, she became the first woman to fly solo across the Atlantic Ocean. Her courage inspired millions of women around the world to pursue careers in fields traditionally dominated by men. Unfortunately, during her attempt to fly around the globe in 1937, her plane mysteriously disappeared over the Pacific Ocean. To this day, her disappearance remains one of the greatest unsolved mysteries.`,
+                        questions: [
+                            { text: `What was Amelia Earhart's most famous achievement mentioned in the text?`, options: shuffle(["Flying across the Atlantic Ocean alone.", "Inventing the first airplane.", "Swimming across the Pacific Ocean.", "Writing a book about unsolved mysteries."]), ans: 0, analysis: `The text says she "became the first woman to fly solo across the Atlantic Ocean."` },
+                            { text: `Why is Amelia Earhart considered an inspiration to women?`, options: shuffle(["She encouraged women to enter male-dominated fields.", "She proved that planes are safer than ships.", "She discovered a new island in the Pacific.", "She was the first woman to solve a mystery."]), ans: 0, analysis: `The text notes: "inspired millions of women... to pursue careers in fields traditionally dominated by men."` }
+                        ]
+                    };
+                }
+            ],
+            science: [
+                function() { 
+                    let disaster = getRnd(["地震", "海嘯"]);
+                    return {
+                        article: `【板塊構造與地球科學題組】<br>台灣位於「<span class="highlight">歐亞板塊</span>」與「<span class="highlight">菲律賓海板塊</span>」的交界帶，屬於環太平洋火山地震帶的一部分。因為板塊持續的擠壓碰撞，造就了台灣豐富的高山地形，但也使得此處成為${disaster}頻繁發生的區域。科學家利用地震波（P波與S波）的傳遞速度差異，不僅能測定震央位置，還能藉此探測地球內部的分層結構。`,
+                        questions: [
+                            { text: `根據本文及地科知識，下列關於地震波的敘述何者正確？`, options: shuffle(["P波為縱波，傳遞速度比S波快", "S波為縱波，傳遞速度比P波快", "兩種波皆無法在液體（如外地核）中傳遞", "地震時，人們通常會先感受到S波造成的劇烈搖晃"]), ans: 0, analysis: "P波（Primary wave）是縱波且速度最快；S波是橫波，無法穿透液體。" },
+                            { text: `台灣之所以常發生地質災害，其根本的板塊運動形式屬於下列何者？`, options: shuffle(["聚合性板塊邊界（擠壓碰撞）", "張裂性板塊邊界（彼此遠離）", "錯動性板塊邊界（水平滑動）", "熱點火山爆發"]), ans: 0, analysis: "文中提到「板塊持續的擠壓碰撞」，此為聚合性邊界的特徵。" }
+                        ]
+                    };
+                },
+                function() { 
+                    return {
+                        article: `【生態保育與外來種題組】<br>近年來，台灣中南部地區出現大量外來入侵種「<span class="highlight">綠鬣蜥</span>」。牠們原本被當作寵物引進，卻因遭人為棄養而進入野外。由於台灣的自然環境中缺乏綠鬣蜥的天敵，加上牠們每次可產下數十顆卵的驚人繁殖力，導致其族群數量呈指數型增長。牠們大量啃食農民種植的蔬果，已對本土農業與生態系平衡造成嚴重威脅。`,
+                        questions: [
+                            { text: `這篇文章主要在探討生物學中的哪一個核心問題？`, options: shuffle(["外來入侵種對本土生態與經濟的危害", "全球暖化導致野生動物棲息地喪失", "基因突變造成新物種的誕生", "食物鏈中頂級掠食者的重要性"]), ans: 0, analysis: "文章從引進、繁殖到破壞農作，完整敘述了外來入侵種的危害過程。" },
+                            { text: `根據文章敘述，綠鬣蜥能在台灣野外迅速氾濫的「最主要」自然因素為何？`, options: shuffle(["缺乏能夠抑制其數量的自然天敵", "台灣的氣候極度乾燥", "牠們的體型非常微小不易被發現", "基因突變產生了極強的抗藥性"]), ans: 0, analysis: "文中明確指出『因為台灣自然環境中缺乏綠鬣蜥的天敵』。" }
+                        ]
+                    };
+                },
+                function() {
+                    return {
+                        article: `【理化實驗與科學方法題組】<br>阿華在實驗室中探討「影響反應速率的變因」。他準備了相同濃度與體積的鹽酸，分別加入「<span class="highlight">整塊的大理岩</span>」與「<span class="highlight">磨碎的大理岩粉末</span>」。他觀察並記錄兩組實驗產生氣泡的速率，結果發現加入粉末的那一組，氣泡產生的速度明顯快非常多。`,
+                        questions: [
+                            { text: `阿華的這個實驗設計，主要是在探討下列哪一個變因對反應速率的影響？`, options: shuffle(["接觸面積的大小", "反應物的濃度", "環境的溫度", "催化劑的有無"]), ans: 0, analysis: "大塊與粉末的差異在於總表面積（接觸面積）的不同。" },
+                            { text: `在此實驗中，大理岩與鹽酸反應所產生的「氣泡」，其主要成分為何？`, options: shuffle(["二氧化碳 (CO₂)", "氫氣 (H₂)", "氧氣 (O₂)", "氯氣 (Cl₂)"]), ans: 0, analysis: "大理岩（碳酸鈣 CaCO₃）遇到酸會產生二氧化碳氣體。" }
+                        ]
+                    };
+                }
+            ],
+            social: [
+                function() { 
+                    return {
+                        article: `【台灣歷史與國際貿易題組】<br>在17世紀的大航海時代，西方海權國家紛紛向東方擴張。其中，<span class="highlight">荷蘭東印度公司</span>佔領了台灣南部。他們除了設立行政機構進行統治外，最主要的目的是將台灣作為國際貿易的轉運站。荷蘭人鼓勵漢人來台開墾，並引進了黃牛，大量出口台灣生產的「蔗糖」與「鹿皮」至日本、波斯與歐洲，從中獲取了驚人的商業利潤。`,
+                        questions: [
+                            { text: `荷蘭人當時在台灣南部建立的最重要政治與軍事統治中心為何？`, options: shuffle(["熱蘭遮城", "聖多明哥城", "紅毛城", "億載金城"]), ans: 0, analysis: "荷蘭人在台南安平建立熱蘭遮城（今安平古堡）作為統治核心。" },
+                            { text: `根據上文，荷蘭人統治台灣的「最根本目的」是什麼？`, options: shuffle(["發展轉口貿易以獲取龐大經濟利益", "為了將台灣建設成軍事侵略日本的跳板", "純粹為了解決荷蘭國內人口過剩的問題", "為了推廣西方先進的工業革命技術"]), ans: 0, analysis: "文中點出『最主要的目的是將台灣作為國際貿易的轉運站...獲取驚人利潤』。" }
+                        ]
+                    };
+                },
+                function() { 
+                    return {
+                        article: `【公民經濟學與市場機制題組】<br>當颱風即將登陸的新聞發布後，市場上的民眾預期未來蔬菜可能會短缺，於是紛紛湧入超市搶購高麗菜，導致貨架一掃而空，高麗菜的價格也隨之飆漲數倍。為了穩定民生物價，政府隨後宣布將緊急釋出冷凍蔬菜庫存，並嚴格查緝商人惡意囤積與哄抬價格的行為。`,
+                        questions: [
+                            { text: `颱風來襲前高麗菜價格飆漲的現象，若用經濟學的原理解釋，主要原因為何？`, options: shuffle(["民眾的預期心理導致『需求大幅增加』", "農民預先收割導致『供給大幅增加』", "政府為了增加稅收而強制調漲價格", "進口蔬菜受到阻礙導致品質下降"]), ans: 0, analysis: "民眾預期未來沒菜吃而搶購，屬於需求法則中『預期心理』造成需求曲線右移。" },
+                            { text: `政府緊急釋出冷凍蔬菜庫存的做法，在經濟學上會對市場造成什麼影響？`, options: shuffle(["增加市場上的供給量，促使價格回穩", "減少市場上的供給量，讓農民賺更多錢", "增加市場上的需求量，造成更大的搶購", "對價格沒有任何影響，僅為安撫民心"]), ans: 0, analysis: "釋出庫存即是『增加供給』，當供給大於需求時，價格便會逐漸下跌回穩。" }
+                        ]
+                    };
+                },
+                function() {
+                    let w = getRnd(["冬季", "夏季"]);
+                    return {
+                        article: `【地理氣候與水文題組】<br>台灣地形狹長，中央山脈縱貫南北，這座天然屏障深刻影響了全島的氣候分布。在<span class="highlight">${w}</span>時，受到特定季風吹拂，位於迎風坡的地區經常呈現陰雨綿綿的天氣，降雨量極大；相對地，位處中央山脈背風側的地區，空氣下沉產生乾熱效應，降雨稀少，因此該地區的水庫經常面臨嚴峻的枯水期挑戰。`,
+                        questions: [
+                            { text: `若文章描述的季節為「冬季」，請問造成北部迎風坡降雨的主要風向為何？`, options: shuffle(["東北季風", "西南季風", "東南信風", "西北季風"]), ans: 0, analysis: "台灣冬季盛行東北季風，為北部及東北部帶來豐富地形雨。" },
+                            { text: `承上題，在冬季的季風條件下，台灣哪一個地區最容易面臨文中提到的「枯水期挑戰」？`, options: shuffle(["中南部地區", "北部地區", "東北部地區", "東部沿海"]), ans: 0, analysis: "中南部地區在冬季位於東北季風的背風側，氣候乾燥少雨，為明顯的枯水期。" }
+                        ]
+                    };
+                }
+            ]
+        };
+
+        // ==========================================
+        // 核心渲染與計時系統
+        // ==========================================
+        function startExam(subject, count) {
+            if(isExamActive && !confirm("測驗正在進行中，確定要放棄目前進度並重新開始嗎？")) return;
+            
+            isExamActive = true;
+            currentExamAns = [];
+            document.getElementById('score-board').style.display = 'none';
+            document.getElementById('subject-btns').style.display = 'none';
+            document.getElementById('system-msg').style.display = 'none';
+            
+            // 數學 80 分鐘 (4800秒)，其他科 70 分鐘 (4200秒)
+            timeLeft = (subject === 'math') ? 4800 : 4200;
+
+            clearInterval(timerInt);
+            document.getElementById('timer-display').style.display = 'block';
+            document.getElementById('timer-display').style.color = '#c0392b'; 
+            updateTimer(); 
+            timerInt = setInterval(updateTimer, 1000);
+
+            let qNum = 1;
+            let generatedGroups = [];
+            let groupQCount = 0;
+
+            if (group_generators[subject]) {
+                let pool = shuffle([...group_generators[subject]]);
+                let selectedGroups = pool.slice(0, 3);
+                selectedGroups.forEach(gFn => {
+                    let g = gFn();
+                    generatedGroups.push(g);
+                    groupQCount += g.questions.length; 
+                });
+            }
+
+            let choiceCount = count - groupQCount;
+            let html = `<h2 style="text-align:center; color:#2980b9;">📝 模擬測驗進行中... 祝您金榜題名！</h2>`;
+
+            for(let i = 0; i < choiceCount; i++) {
+                let q = getRnd(generators[subject])();
+                currentExamAns.push({type: 'single', ans: q.ans, id: `q${qNum}`});
+                html += renderSingleQ(qNum, q);
+                qNum++;
+            }
+
+            generatedGroups.forEach((g, index) => {
+                html += `<div class="question-card group-card">
+                            <h3 style="margin-top:0; color:#8e44ad;">📖 閱讀題組 ${index + 1}</h3>
+                            <div class="group-article">${g.article}</div>`;
+                g.questions.forEach((q) => {
+                    currentExamAns.push({type: 'single', ans: q.ans, id: `q${qNum}`});
+                    html += renderSingleQ(qNum, q, true);
+                    qNum++;
+                });
+                html += `</div>`;
+            });
+
+            document.getElementById('exam-paper').innerHTML = html;
+            document.getElementById('submit-btn').style.display = 'block';
+            window.scrollTo({ top: document.getElementById('exam-paper').offsetTop - 60, behavior: 'smooth' });
+        }
+
+        function renderSingleQ(num, q, isGroup = false) {
+            let labels = ["(A)", "(B)", "(C)", "(D)"];
+            let optionsHtml = q.options.map((opt, idx) => `
+                <label><input type="radio" name="q${num}" value="${idx}"> ${labels[idx]} ${opt}</label>
+            `).join('');
+            let cardClass = isGroup ? "" : 'class="question-card"';
+            let style = isGroup ? 'style="border-left: 4px solid #9b59b6; padding-left: 20px; margin-top: 20px;"' : '';
+            return `
+                <div ${cardClass} id="card-q${num}" ${style}>
+                    <div class="question-text">${num}. ${q.text}</div>
+                    <div class="options">${optionsHtml}</div>
+                    <div class="analysis" id="analysis-q${num}">
+                        <div><strong style="color:#d35400;">正確答案：</strong> ${labels[q.ans]}</div>
+                        <div style="margin-top:8px;"><strong>觀念解析：</strong><br>${q.analysis}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function updateTimer() {
+            let m = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+            let s = (timeLeft % 60).toString().padStart(2, '0');
+            document.getElementById('timer-display').innerText = `${m}:${s}`;
+            
+            if (timeLeft <= 300) { 
+                document.getElementById('timer-display').style.color = (timeLeft % 2 === 0) ? '#c0392b' : '#e74c3c'; 
+            } 
+            
+            if (timeLeft <= 0) {
+                clearInterval(timerInt);
+                alert("⏳ 考試時間到！鐘聲響起，系統已自動為您強制收卷。");
+                submitExam(true);
+            } else {
+                timeLeft--;
+            }
+        }
+
+        function submitExam(isAuto = false) {
+            if(!isAuto && !confirm("確定要交卷嗎？交卷後將無法修改答案，並立即計算等第。")) return;
+            
+            clearInterval(timerInt);
+            isExamActive = false;
+            document.getElementById('subject-btns').style.display = 'flex';
+            document.getElementById('system-msg').style.display = 'block';
+            document.getElementById('timer-display').style.display = 'none';
+
+            let score = 0;
+            let total = currentExamAns.length;
+            let unans = 0;
+
+            currentExamAns.forEach(ansObj => {
+                let selected = document.querySelector(`input[name="${ansObj.id}"]:checked`);
+                let card = document.getElementById(`card-${ansObj.id}`);
+                let analysisBox = document.getElementById(`analysis-${ansObj.id}`);
+                
+                analysisBox.style.display = 'block';
+                document.querySelectorAll(`input[name="${ansObj.id}"]`).forEach(r => r.disabled = true);
+
+                if (selected) {
+                    if (parseInt(selected.value) === ansObj.ans) {
+                        score++;
+                        if(card) card.style.borderLeftColor = "#27ae60"; 
+                    } else {
+                        if(card) card.style.borderLeftColor = "#e74c3c"; 
+                    }
+                } else {
+                    unans++;
+                    if(card) card.style.borderLeftColor = "#f1c40f"; 
+                }
+            });
+
+            let p = score / total;
+            let grade = "C (待加強)"; let gColor = "#7f8c8d";
+            if(p >= 0.90) { grade="A++ (精熟)"; gColor="#27ae60"; }
+            else if(p >= 0.82) { grade="A+ (精熟)"; gColor="#2ecc71"; }
+            else if(p >= 0.75) { grade="A (精熟)"; gColor="#1abc9c"; }
+            else if(p >= 0.65) { grade="B++ (基礎)"; gColor="#f39c12"; }
+            else if(p >= 0.50) { grade="B+ (基礎)"; gColor="#e67e22"; }
+            else if(p >= 0.35) { grade="B (基礎)"; gColor="#d35400"; }
+
+            let board = document.getElementById('score-board');
+            board.innerHTML = `
+                <h2 style="margin-top:0; color:#2c3e50;">📊 本次會考模擬測驗結果</h2>
+                <h1 style="color:${gColor}; font-size:56px; margin:15px 0;">${grade}</h1>
+                <p style="font-size:22px; font-weight:bold;">答對題數： <span style="color:#27ae60;">${score}</span> / ${total} 題</p>
+                <p style="font-size:16px; color:#7f8c8d;">（未作答題數: ${unans} 題）</p>
+                <div style="font-size:16px; background:#f8f9fa; padding:15px; border-radius:5px; display:inline-block; border: 1px solid #ddd; margin-top: 10px;">
+                    <span style="color:#27ae60; font-weight:bold;">🟩 綠邊：答對</span> | 
+                    <span style="color:#e74c3c; font-weight:bold;">🟥 紅邊：答錯</span> | 
+                    <span style="color:#f1c40f; font-weight:bold;">🟨 黃邊：未作答</span>
+                    <br><span style="color:#34495e; font-size:14px;">（系統已自動展開全卷詳解供您檢討）</span>
+                </div>
+            `;
+            board.style.display = 'block';
+            document.getElementById('submit-btn').style.display = 'none';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
